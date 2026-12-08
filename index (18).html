@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>THE BOSS ESPORTS</title>
+<meta name="claude:search" content="A Free Fire esports tournament manager with a purple gaming look. Create several tournaments, add teams with players, scan two match-result screenshots with AI to fill placement and kills, and see an auto-ranked point table. Similar to esports scoreboard apps.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#0b0814;--c:#1a0f2e;--c2:#2a1750;--ln:#3a2766;--ac:#a78bfa;--tx:#f3eeff;--mu:#9f93c4;--g:#ffd23f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#2d1b69 0,var(--bg) 260px) var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;min-height:100vh}
+#app{max-width:640px;margin:0 auto;padding:14px 14px 100px}
+.hero{text-align:center;padding:14px 0 18px}
+.hero i{font:italic 26px Georgia,serif;display:block;color:#e6dcff}
+.hero h1{margin:0;font-size:36px;letter-spacing:.5px}
+.hero small{letter-spacing:6px;color:var(--ac);font-weight:700}
+.card{background:var(--c);border:1px solid var(--ln);border-radius:20px;padding:12px;margin-bottom:12px}
+h2{font-size:12px;letter-spacing:3px;color:var(--ac);margin:4px 0 10px}
+button,input,textarea{font:inherit;color:var(--tx)}
+button{border:0;cursor:pointer}
+.btn{width:100%;padding:14px;border-radius:16px;background:linear-gradient(90deg,#8b5cf6,#a78bfa);color:#1a0b3d;font-weight:800;font-size:16px}
+.btn.s{width:auto;padding:10px 16px;font-size:14px}
+input,textarea{width:100%;background:#120a22;border:1px solid var(--ln);border-radius:14px;padding:12px;font-size:15px}
+textarea{min-height:190px;font-family:ui-monospace,Menlo,monospace;font-size:14px;resize:vertical}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.qa button{background:none;color:var(--tx);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.qa b{width:52px;height:52px;border-radius:50%;background:var(--c2);border:1px solid var(--ln);display:grid;place-items:center;font-size:22px}
+.tc{display:flex;align-items:center;gap:10px;background:var(--c);border:1px solid var(--ln);border-radius:20px;padding:14px;margin-bottom:10px;cursor:pointer}
+.no{width:48px;height:48px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-weight:800;color:var(--ac);flex:none}
+.tc strong{font-size:18px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{background:var(--c2);color:var(--ac);border-radius:12px;padding:5px 10px;font-size:12px;font-weight:700}
+.del{background:none;font-size:20px;color:var(--ac)}
+.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(18px + env(safe-area-inset-bottom,0px));width:auto;padding:14px 26px;border-radius:999px;box-shadow:0 8px 30px #8b5cf688;z-index:5}
+.top{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.back{background:none;color:var(--tx);font-size:16px;font-weight:700;padding:6px 0}
+.top h3{margin:0;font:italic 24px Georgia,serif;flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin-bottom:12px}
+.tabs button{flex:1;background:none;color:var(--mu);padding:12px 2px;font-weight:700;font-size:12.5px;border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ac);border-color:var(--ac)}
+.mt{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.mt button{flex:none;background:var(--c2);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:8px 14px;font-size:13px}
+.mt button.on{background:var(--ac);color:#1a0b3d;font-weight:800}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.shots input{font-size:12px;padding:8px}
+.shots img{width:100%;max-height:240px;object-fit:contain;border-radius:10px;margin-top:6px;display:none}
+.hd{color:var(--mu);font-size:11px}
+.er{display:grid;grid-template-columns:1fr 62px 90px;gap:6px;align-items:center;margin-top:6px}
+.er span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.er input{padding:8px;text-align:center;border-radius:10px}
+.st{font-size:13px;color:var(--g);margin-top:8px;min-height:18px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:400px}
+th{color:var(--mu);font-size:11px;padding:6px 4px;border-bottom:1px solid var(--ln)}
+td{padding:10px 4px;text-align:center;border-bottom:1px solid #251a40}
+td.n{text-align:left;font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.t{font-weight:800;color:var(--g);font-size:16px}
+tr.r1 td{background:#ffd23f1f}tr.r2 td{background:#cfd6e61a}tr.r3 td{background:#e08a3c1a}
+.rk{display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:var(--c2);font-size:12px;font-weight:800}
+.r1 .rk{background:var(--g);color:#2a1d00}.r2 .rk{background:#cfd6e6;color:#1a2030}.r3 .rk{background:#e08a3c;color:#2a1400}
+.tm{display:flex;gap:8px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #251a40}
+.tm div{flex:1;font-size:13px;color:var(--mu)}.tm b{color:var(--tx);font-size:15px;display:block}
+.empty{text-align:center;color:var(--mu);padding:24px 0;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===== এখানে আপনার Firebase config বসান (Project settings > Your apps > Web) ===== */
+var FC={apiKey:"AIzaSyDPAIqEF97KYj8ElluNR98H4HwLBGvdNKc",authDomain:"the-boss-org.firebaseapp.com",projectId:"the-boss-org",appId:"1:346872573836:web:13cb134288f39c1c9070a9"};
+var USER=null,DB=null,AUTH=null,LERR="",FT=null;
+var PP=[12,9,8,7,6,5,4,3,2,1,0,0];
+var D={ts:[],cur:null},V="home",TAB="table",MI=0,SH={},PD=null,MSG="";
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function uid(){return Math.random().toString(36).slice(2,9)}
+function kl(v){return v?String(v).split("+").reduce(function(a,x){var n=parseInt(x,10);return a+(isNaN(n)?0:n)},0):0}
+function save(){if(!USER)return;try{localStorage.setItem("tsd_"+USER.uid,JSON.stringify(D))}catch(e){}
+if(DB){clearTimeout(FT);FT=setTimeout(function(){DB.collection("users").doc(USER.uid).set({data:JSON.stringify(D),at:Date.now()}).catch(function(){})},800)}}
+function loginHTML(){var bad=FC.apiKey.indexOf("YOUR_")==0;return '<div class="hero"><i>Welcome to</i><h1>The Boss</h1><small>ESPORTS</small></div><div class="card"><h2>STAFF LOGIN</h2>'+(bad?'<div class="st">Firebase config বসানো হয়নি</div>':'<input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password" style="margin-top:8px"><button class="btn" style="margin-top:12px" data-a="login">Login →</button><div class="st">'+esc(LERR)+'</div>')+'</div>'}
+function boot(){render();if(FC.apiKey.indexOf("YOUR_")==0||!window.firebase)return;
+firebase.initializeApp(FC);AUTH=firebase.auth();DB=firebase.firestore();
+AUTH.onAuthStateChanged(function(u){USER=u;V="home";PD=null;D={ts:[],cur:null};
+if(u){try{var d=JSON.parse(localStorage.getItem("tsd_"+u.uid));if(d&&d.ts)D=d}catch(e){}render();
+DB.collection("users").doc(u.uid).get().then(function(x){if(x.exists){var d=JSON.parse(x.data().data);if(d&&d.ts){D=d;render()}}}).catch(function(){})}else render()})}
+function T(){return D.ts.filter(function(t){return t.id==D.cur})[0]}
+function calc(t){var rows=t.teams.map(function(tm){var mp=[],tot=0,k=0,b=0,pt=0;
+t.matches.forEach(function(m){var p=parseInt(m.pos[tm.id],10),kk=kl(m.kills[tm.id]);if(!p&&!kk){mp.push("–");return}
+var pp=(p>=1&&p<=12)?PP[p-1]:0;if(p==1)b++;mp.push(pp+kk);tot+=pp+kk;k+=kk;pt+=pp});
+return{n:tm.name,mp:mp,tot:tot,k:k,b:b,pt:pt}});
+return rows.sort(function(a,b){return b.tot-a.tot||b.b-a.b||b.k-a.k})}
+function tableHTML(t){var r=calc(t);if(!r.length)return'<div class="empty">No teams yet</div>';
+var h='<div class="wrap"><table><tr><th>#</th><th style="text-align:left">TEAM</th>';
+t.matches.forEach(function(m,i){h+="<th>M"+(i+1)+"</th>"});h+="<th>🏆</th><th>KILL</th><th>POS</th><th>TOTAL</th></tr>";
+r.forEach(function(x,i){h+='<tr class="r'+(i+1)+'"><td><span class="rk">'+(i+1)+'</span></td><td class="n">'+esc(x.n)+"</td>";x.mp.forEach(function(v){h+="<td>"+v+"</td>"});h+="<td>"+x.b+"</td><td>"+x.k+"</td><td>"+x.pt+'</td><td class="t">'+x.tot+"</td></tr>"});
+return h+"</table></div>"}
+function parseTeams(txt){var out=[],cur=null;
+txt.split("\n").forEach(function(l){l=l.trim();if(!l){return}
+var m=l.match(/^\d+\s*[.)]\s*(.*)$/);
+if(m){var r=m[1],k=r.indexOf(":");var nm=(k<0?r:r.slice(k+1)).trim();if(!nm||nm=="...")nm="Team "+(out.length+1);cur={id:uid(),name:nm,players:[]};out.push(cur)}
+else if(cur){var k2=l.indexOf(":");var p=(k2<0?l:l.slice(k2+1)).trim();if(p&&p!="...")cur.players.push(p)}});
+return out}
+function render(){var a=$("app"),t=T(),h="";if(!USER){a.innerHTML=loginHTML();return}
+if(V=="home"){h='<div class="hero"><i>Welcome to</i><h1>The Boss</h1><small>ESPORTS</small></div><div style="text-align:right"><button class="back" data-a="logout" style="font-size:12px;color:var(--mu)">'+esc(USER?USER.email:"")+' · Logout</button></div>';
+h+='<h2>QUICK ACTIONS</h2><div class="card qa"><button data-a="go" data-v="scan"><b>📷</b>New<br>Scan</button><button data-a="go" data-v="teams"><b>👥</b>Team<br>Details</button><button data-a="go" data-v="table"><b>🏆</b>Point<br>Table</button><button data-a="go" data-v="matches"><b>📋</b>My<br>Matches</button></div>';
+if(MSG)h+='<div class="st">'+esc(MSG)+"</div>";
+D.ts.forEach(function(x,i){h+='<div class="tc" data-a="open" data-id="'+x.id+'"><span class="no">'+String(i+1).padStart(2,"0")+"</span><strong>"+esc(x.name)+'</strong><span class="pill">'+x.teams.length+' teams</span><button class="del" data-a="del" data-id="'+x.id+'">'+(PD==x.id?"Sure?":"🗑")+"</button></div>"});
+if(!D.ts.length)h+='<div class="empty">কোনো টুর্নামেন্ট নেই। Create চাপুন।</div>';
+h+='<button class="btn fab" data-a="create">＋ Create</button>'}
+else if(V=="create"){h='<div class="top"><button class="back" data-a="home">‹ Back</button><h3>Create a tournament</h3></div><div class="card"><input id="tn" placeholder="Enter Tourney Name"><button class="btn" style="margin-top:12px" data-a="mk">GO →</button></div>'}
+else if(t){h='<div class="top"><button class="back" data-a="home">‹ Back</button><h3>'+esc(t.name)+'</h3></div><div class="tabs">';
+[["scan","Scan"],["teams","Teams"],["table","Table"],["poster","Poster"],["matches","Matches"]].forEach(function(x){h+='<button data-a="tab" data-v="'+x[0]+'" class="'+(TAB==x[0]?"on":"")+'">'+x[1]+"</button>"});h+="</div>";
+if(MI>=t.matches.length)MI=0;
+if(TAB=="table"){h+='<div class="card">'+tableHTML(t)+'</div><div class="hd">Kill = 1 pt · Position: 1st 12, 2nd 9, 3rd 8 … 10th 1, 11th–12th 0</div>'}
+else if(TAB=="teams"){h+='<div class="card"><h2>TEAM DETAILS</h2><textarea id="ta" placeholder="1. TEAM NAME : LEGEND\nPLAYER NAME 1 : ...\nPLAYER NAME 2 : ...\nPLAYER NAME 3 : ...\nPLAYER NAME 4 : ...\n\n2. TEAM NAME : ..."></textarea><button class="btn" style="margin-top:12px" data-a="addt">Add Teams</button></div>';
+t.teams.forEach(function(tm,i){h+='<div class="tm"><span class="no" style="width:38px;height:38px">'+(i+1)+'</span><div><b>'+esc(tm.name)+"</b>"+esc(tm.players.join(", ")||"no players")+'</div><button class="del" data-a="dt" data-id="'+tm.id+'">✕</button></div>'})}
+else if(TAB=="poster"){var ps=posterS(t);h+='<div class="mt">'+THEMES.map(function(x,i){return'<button data-a="th" data-i="'+i+'" class="'+(i==ps.th?'on':'')+'">'+x.n+'</button>'}).join('')+'</div><div class="hd">TIME</div><div class="mt">'+TM().map(function(x,i){return'<button data-a="tm" data-i="'+i+'" class="'+(x==ps.tm?'on':'')+'">'+esc(x)+'</button>'}).join('')+'</div><div style="display:flex;gap:8px;margin-bottom:8px"><input id="nt" style="flex:1;min-width:0" placeholder="নতুন সময় (যেমন 10 PM)"><button class="btn s" data-a="addtm">Add</button><button class="btn s" data-a="rmtm" style="background:var(--c2);color:var(--tx)">✕</button></div><div class="hd">TYPE</div><div class="mt">'+['SCRIM','CHAMPIONS RUSH'].map(function(x){return'<button data-a="ty" data-v="'+x+'" class="'+(x==ps.ty?'on':'')+'">'+x+'</button>'}).join('')+'</div><div class="card"><input data-p="ti" value="'+esc(ps.ti)+'" placeholder="Poster title"><input data-p="og" style="margin-top:8px" value="'+esc(ps.og)+'" placeholder="Organizer"><input data-p="sb" style="margin-top:8px" value="'+esc(ps.sb)+'" placeholder="OVERALL STANDINGS"></div><canvas id="pc" width="1080" height="1350" style="width:100%;border-radius:14px;margin-bottom:12px"></canvas><button class="btn" data-a="dl">⬇ Download Poster</button><div class="st" id="pst"></div>'}
+else if(TAB=="scan"){h+=mtabs(t)+'<div class="card"><div class="shots"><div><div class="hd">Screenshot 1</div><input type="file" accept="image/*" data-f="1"><img id="s1" alt=""></div><div><div class="hd">Screenshot 2</div><input type="file" accept="image/*" data-f="2"><img id="s2" alt=""></div></div><button class="btn" data-a="ai">🤖 Scan with AI</button><div class="st" id="aist"></div></div><div class="card"><h2>MATCH '+(MI+1)+' RESULT</h2><div class="er hd"><span>Team</span><span>Pos</span><span>Kills (3+2+1)</span></div>';
+var m=t.matches[MI];t.teams.forEach(function(tm){h+='<div class="er"><span>'+esc(tm.name)+'</span><input type="number" min="1" max="12" data-k="pos" data-t="'+tm.id+'" value="'+esc(m.pos[tm.id]||"")+'"><input type="text" data-k="kills" data-t="'+tm.id+'" value="'+esc(m.kills[tm.id]||"")+'"></div>'});
+if(!t.teams.length)h+='<div class="empty">আগে Teams ট্যাবে টিম দিন</div>';h+="</div>"}
+else{h+='<div class="card">';t.matches.forEach(function(m,i){var n=t.teams.filter(function(x){return m.pos[x.id]}).length,w=t.teams.filter(function(x){return m.pos[x.id]==1})[0];
+h+='<div class="tm" data-a="om" data-i="'+i+'" style="cursor:pointer"><span class="no" style="width:38px;height:38px">'+(i+1)+'</span><div><b>Match '+(i+1)+"</b>"+n+"/"+t.teams.length+" teams"+(w?" · 🏆 "+esc(w.name):"")+"</div></div>"});h+="</div>"}}
+a.innerHTML=h;
+if(V=="t"||V=="tourney"){[1,2].forEach(function(n){var im=$("s"+n),u=T()&&SH[T().id+"_"+MI+"_"+n];if(im&&u){im.src=u;im.style.display="block"}})}
+if(V=="t"&&TAB=="poster")drawPoster(T())}
+function mtabs(t){var h='<div class="mt">';t.matches.forEach(function(m,i){h+='<button data-a="mi" data-i="'+i+'" class="'+(i==MI?"on":"")+'">Match '+(i+1)+"</button>"});return h+'<button data-a="addm">＋</button></div>'}
+function toB64(u){return new Promise(function(res,rej){var im=new Image();im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.85))};im.onerror=rej;im.src=u})}
+function toBlob(u){return new Promise(function(res,rej){var im=new Image();im.onload=function(){var s=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){b?res(b):rej(new Error("img"))},"image/jpeg",0.85)};im.onerror=rej;im.src=u})}
+async function readAI(){var t=T(),st=$("aist");
+var urls=[1,2].map(function(n){return SH[t.id+"_"+MI+"_"+n]}).filter(Boolean);
+if(!t.teams.length){st.textContent="আগে টিম যোগ করুন";return}
+if(!urls.length){st.textContent="আগে স্ক্রিনশট দিন";return}
+st.textContent="পড়ছি... একটু সময় লাগবে";
+try{var blobs=await Promise.all(urls.map(toB64));
+var lines=t.teams.map(function(x){return x.name+": "+x.players.join(", ")}).join("\n");
+var p="These screenshots show the result of ONE Free Fire match (together they cover all teams). They list rank, player names and kills per player.\nTeams and their players:\n"+lines+"\n\nMATCHING RULE: the player tags in the screenshots will NOT all match the list. If even ONE player name in a screenshot squad matches a player of a listed team (names may be cut off or slightly different), the WHOLE squad shown under that rank belongs to that listed team. Each rank in the screenshots is one squad of up to 4 players: take ALL players of that squad, whether or not their names match, and include every one of their kills. A team's position is the rank shown for its squad. A team's kills is the list of ALL its squad members' kills joined by +, one number per player, including 0s, never skipping a player, e.g. 3+2+1+0. The screenshots cover different ranks, so combine them. Reply ONLY with a JSON array, no markdown, in this shape: [{\"team\":\"exact team name from the list\",\"position\":1,\"kills\":\"3+2+1+0\"}]. Skip teams you cannot find.";
+var tok=await USER.getIdToken(),rs=await fetch("/.netlify/functions/scan",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({images:blobs,prompt:p})});
+if(!rs.ok)throw new Error("সার্ভার এরর "+rs.status);var tx=((await rs.json()).text||"").replace(/```json|```/g,"").trim(),data=JSON.parse(tx);
+var m=t.matches[MI],n=0;
+(Array.isArray(data)?data:[]).forEach(function(r){var tm=t.teams.filter(function(x){return x.name.toLowerCase()==String(r.team).toLowerCase()})[0];if(!tm)return;m.pos[tm.id]=String(r.position||"");m.kills[tm.id]=String(r.kills||"");n++});
+save();render();$("aist").textContent=n?(n+"টা টিম বসেছে। একবার মিলিয়ে নিন"):"কিছু পাইনি, আবার চেষ্টা করুন"}
+catch(e){var s=$("aist");if(s)s.textContent=(e&&e.code=="not_granted")?"অনুমতি দেওয়া হয়নি":"হয়নি: "+((e&&e.message)||"আবার চেষ্টা করুন")}}
+var DLC=null;
+function TM(){if(!D.times)D.times=['11 AM','12 PM','1 PM','2 PM','3 PM','4 PM','5 PM','6 PM','7 PM','8 PM','9 PM'];return D.times}
+function setTi(p){p.ti=((p.tm||'')+' '+(p.ty||'')).trim()}
+var THEMES=[{n:'Ice',g:['#07182b','#1e5a8c'],ac:'#7cc8f5',tt:'#ffffff',row:'#e8f3fb',rt:'#0e2438',rk:'#9fd4f2',rkt:'#0e2438',hd:'#f5fbff',ht:'#0e2438',tot:'#0e2438',sb:'#e8f3fb',sbt:'#0e2438'},{n:'Purple',g:['#2a1566','#7a3fe0'],ac:'#ff4d7e',tt:'#ffd23f',row:'#1b1038',rt:'#ffffff',rk:'#7a3fe0',rkt:'#ffffff',hd:'#ff4d7e',ht:'#ffffff',tot:'#ffd23f',sb:'#ff4d7e',sbt:'#ffffff'},{n:'Gold',g:['#0b0904','#2d2308'],ac:'#f5c542',tt:'#f5c542',row:'#16110a',rt:'#ffffff',rk:'#c99a1c',rkt:'#1a1200',hd:'#c99a1c',ht:'#1a1200',tot:'#f5c542',sb:'#c99a1c',sbt:'#1a1200'},{n:'Dark',g:['#09090d','#20202c'],ac:'#ff2d55',tt:'#ffffff',row:'#17171f',rt:'#ffffff',rk:'#e11d48',rkt:'#ffffff',hd:'#f5f5f7',ht:'#111111',tot:'#ffffff',sb:'#e11d48',sbt:'#ffffff'}];
+function posterS(t){if(!t.ps)t.ps={th:0,ti:t.name,og:'THE BOSS ESPORTS',sb:'OVERALL STANDINGS'};if(t.ps.og=='TRIPLE STRIKE ESPORTS')t.ps.og='THE BOSS ESPORTS';return t.ps}
+function fitT(x,s,mw,pre,post,size){while(size>14){x.font=pre+size+post;if(x.measureText(s).width<=mw)break;size-=2}}
+function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
+function jr(i){return((Math.sin(i*12.9898)*43758.5453)%1+1)%1}
+function torn(x,a,b,w,h,s){var k=Math.max(3,Math.round(h/9)),i;x.beginPath();x.moveTo(a+jr(s)*6,b);x.lineTo(a+w-jr(s+1)*6,b);for(i=1;i<k;i++)x.lineTo(a+w-jr(s+i+2)*8,b+h*i/k);x.lineTo(a+w-jr(s+3)*6,b+h);x.lineTo(a+jr(s+4)*6,b+h);for(i=k-1;i>0;i--)x.lineTo(a+jr(s+i+9)*8,b+h*i/k);x.closePath()}
+function shard(x,cx,cy,r,s){var n=6,i;x.beginPath();for(i=0;i<n;i++){var an=i/n*6.283+jr(s+i)*0.8,rad=r*(0.45+jr(s+i+20)*0.75);x[i?'lineTo':'moveTo'](cx+Math.cos(an)*rad,cy+Math.sin(an)*rad)}x.closePath()}
+function drawPoster(t){var c=$('pc');if(!c)return;var x=c.getContext('2d'),ps=posterS(t),th=THEMES[ps.th],W=1080,H=1350,rows=calc(t),ti=(ps.ti||t.name).toUpperCase(),og=(ps.og||'').toUpperCase(),n=rows.length||1,ls='letterSpacing' in x;
+var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,th.g[0]);g.addColorStop(1,th.g[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+var gl=[0.34,0.24,0.16,0.12][ps.th],rg=x.createRadialGradient(W/2,720,40,W/2,720,760);rg.addColorStop(0,'rgba(255,255,255,'+gl+')');rg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=rg;x.fillRect(0,0,W,H);
+var P=[[60,120,90],[1020,90,70],[40,520,60],[1040,560,80],[70,900,100],[1010,950,70],[90,1250,80],[980,1280,90],[300,40,40],[800,30,50],[540,1335,50],[30,760,50]];
+P.forEach(function(p,i){shard(x,p[0],p[1],p[2],i*7);var g2=x.createLinearGradient(p[0]-p[2],p[1]-p[2],p[0]+p[2],p[1]+p[2]);g2.addColorStop(0,'rgba(255,255,255,0.38)');g2.addColorStop(1,th.ac+'33');x.fillStyle=g2;x.fill();x.strokeStyle=th.ac+'88';x.lineWidth=2;x.stroke()});
+var vg=x.createRadialGradient(W/2,H/2,330,W/2,H/2,950);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.55)');x.fillStyle=vg;x.fillRect(0,0,W,H);
+x.textBaseline='middle';x.textAlign='center';
+if(ls)x.letterSpacing='9px';x.fillStyle='#ffffff';x.font='700 24px Arial,sans-serif';x.fillText(og,W/2,60);
+x.globalAlpha=0.75;x.font='600 16px Arial,sans-serif';if(ls)x.letterSpacing='8px';x.fillText('PRESENTS',W/2,98);x.globalAlpha=1;if(ls)x.letterSpacing='0px';
+x.fillStyle=th.ac;fitT(x,og,960,'italic 700 ','px Georgia,serif',96);x.fillText(og,W/2,205);
+x.fillStyle=th.tt;fitT(x,ti,960,'900 ','px Impact,Arial,sans-serif',124);x.fillText(ti,W/2,325);
+torn(x,290,395,500,60,1);x.fillStyle=th.sb;x.fill();x.fillStyle=th.sbt;if(ls)x.letterSpacing='2px';x.font='italic 800 28px Arial,sans-serif';x.fillText((ps.sb||'').toUpperCase(),W/2,425);if(ls)x.letterSpacing='0px';
+torn(x,40,472,1000,52,5);x.fillStyle=th.hd;x.fill();x.fillStyle=th.ht;x.font='italic 800 19px Arial,sans-serif';
+x.fillText('RANK',80,498);x.fillText('WINS',567,498);x.fillText('MATCH',643,498);x.fillText('PLACE',724,498);x.fillText('KILL',810,498);x.fillText('TOTAL',948,498);x.textAlign='left';x.fillText('TEAM NAME',150,498);
+var st=Math.min(60,Math.floor(715/n)),rh=st-6,y0=538;
+rows.forEach(function(r,i){var y=y0+i*st,m=y+rh/2,nm=r.n.toUpperCase(),mc=r.mp.filter(function(v){return v!=='\u2013'}).length;
+function cell(a,w,f){x.fillStyle=f;rr(x,a,y,w,rh,6);x.fill()}
+cell(40,80,th.rk);torn(x,126,y,400,rh,i+3);x.fillStyle=th.row;x.fill();cell(532,70,th.row);cell(608,70,th.row);cell(684,80,th.rk);cell(770,80,th.row);cell(856,184,th.rk);
+x.textAlign='center';x.fillStyle=th.rkt;x.font='900 30px Impact,Arial,sans-serif';x.fillText(String(i+1).padStart(2,'0'),80,m);
+x.fillStyle=th.rt;x.textAlign='left';fitT(x,nm,370,'800 ','px Arial,sans-serif',28);x.fillText(nm,142,m);
+x.textAlign='center';x.font='800 28px Arial,sans-serif';x.fillText(String(r.b),567,m);x.fillText(String(mc),643,m);x.fillText(String(r.k),810,m);
+x.fillStyle=th.rkt;x.fillText(String(r.pt),724,m);x.font='900 34px Impact,Arial,sans-serif';x.fillText(String(r.tot),948,m)});
+torn(x,140,1268,800,54,3);x.fillStyle=th.sb;x.fill();x.fillStyle=th.sbt;x.textAlign='center';x.font='700 22px Arial,sans-serif';if(ls)x.letterSpacing='3px';x.fillText('POWERED BY THE BOSS ESPORTS',W/2,1295);if(ls)x.letterSpacing='0px'}
+function drawPosterOld(t){var c=$('pc');if(!c)return;var x=c.getContext('2d'),ps=posterS(t),th=THEMES[ps.th],W=1080,H=1350,rows=calc(t),ti=(ps.ti||t.name).toUpperCase();
+var g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,th.g[0]);g.addColorStop(1,th.g[1]);x.fillStyle=g;x.fillRect(0,0,W,H);
+x.globalAlpha=0.07;x.fillStyle='#fff';for(var i=0;i<6;i++){x.beginPath();x.moveTo(i*220,0);x.lineTo(i*220+90,0);x.lineTo(i*220-260,H);x.lineTo(i*220-350,H);x.fill()}x.globalAlpha=1;
+x.textBaseline='middle';x.textAlign='center';
+if('letterSpacing' in x)x.letterSpacing='8px';
+x.fillStyle=th.ac;x.font='700 26px Arial,sans-serif';x.fillText((ps.og||'').toUpperCase(),W/2,78);
+if('letterSpacing' in x)x.letterSpacing='0px';
+x.fillStyle=th.tt;fitT(x,ti,980,'italic 900 ',"px Impact,'Arial Black',sans-serif",100);x.fillText(ti,W/2,180);
+x.fillStyle=th.sb;rr(x,290,252,500,56,8);x.fill();
+if('letterSpacing' in x)x.letterSpacing='6px';
+x.fillStyle=th.sbt;x.font='700 24px Arial,sans-serif';x.fillText((ps.sb||'').toUpperCase(),W/2,281);
+if('letterSpacing' in x)x.letterSpacing='0px';
+x.fillStyle=th.hd;rr(x,50,340,980,52,10);x.fill();x.fillStyle=th.ht;x.font='700 21px Arial,sans-serif';
+x.fillText('RANK',95,366);x.fillText('WIN',640,366);x.fillText('KILL',740,366);x.fillText('PLACE',840,366);x.fillText('TOTAL',965,366);x.textAlign='left';x.fillText('TEAM',170,366);
+var n=rows.length||1,rh=Math.min(66,Math.floor(850/n)),y0=410;
+rows.forEach(function(r,i){var y=y0+i*(rh+6),m=y+rh/2,nm=r.n.toUpperCase();
+x.fillStyle=th.row;rr(x,50,y,980,rh,10);x.fill();x.fillStyle=th.rk;rr(x,50,y,90,rh,10);x.fill();
+x.fillStyle=th.rkt;x.textAlign='center';x.font="900 30px Impact,Arial,sans-serif";x.fillText(String(i+1).padStart(2,'0'),95,m);
+x.fillStyle=th.rt;x.textAlign='left';fitT(x,nm,420,'800 ',"px 'Arial Narrow',Arial,sans-serif",32);x.fillText(nm,170,m);
+x.textAlign='center';x.font='800 30px Arial,sans-serif';x.fillText(String(r.b),640,m);x.fillText(String(r.k),740,m);x.fillText(String(r.pt),840,m);
+x.fillStyle=th.tot;x.font="900 36px Impact,Arial,sans-serif";x.fillText(String(r.tot),965,m)});
+x.globalAlpha=0.6;x.fillStyle='#fff';x.font='600 22px Arial,sans-serif';x.textAlign='center';x.fillText('Powered by THE BOSS ESPORTS',W/2,1318);x.globalAlpha=1}
+function dlPoster(){var c=$('pc'),st=$('pst');var a=document.createElement('a');a.download='point-table.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();st.textContent='ডাউনলোড হচ্ছে ✅'}
+$("app").onclick=function(e){var el=e.target.closest("[data-a]");if(!el)return;var a=el.dataset.a,t=T();
+if(a=="home"){V="home";PD=null}
+else if(a=="create"){V="create"}
+else if(a=="mk"){var n=$("tn").value.trim();if(!n)return;var x={id:uid(),name:n,teams:[],matches:[{pos:{},kills:{}}]};D.ts.push(x);D.cur=x.id;V="t";TAB="teams";MI=0}
+else if(a=="open"){D.cur=el.dataset.id;V="t";TAB="table";MI=0;PD=null}
+else if(a=="del"){e.stopPropagation();var id=el.dataset.id;if(PD==id){D.ts=D.ts.filter(function(x){return x.id!=id});if(D.cur==id)D.cur=null;PD=null}else PD=id}
+else if(a=="go"){if(!t){MSG="আগে একটা টুর্নামেন্ট বেছে নিন";render();return}MSG="";V="t";TAB=el.dataset.v}
+else if(a=="tab"){TAB=el.dataset.v}
+else if(a=="addt"){var tm=parseTeams($("ta").value);tm.forEach(function(x){t.teams.push(x)})}
+else if(a=="dt"){t.teams=t.teams.filter(function(x){return x.id!=el.dataset.id})}
+else if(a=="mi"){MI=+el.dataset.i}
+else if(a=="om"){MI=+el.dataset.i;TAB="scan"}
+else if(a=="addm"){t.matches.push({pos:{},kills:{}});MI=t.matches.length-1}
+else if(a=="th"){posterS(t).th=+el.dataset.i}
+else if(a=="tm"){var p1=posterS(t);p1.tm=TM()[+el.dataset.i];setTi(p1)}
+else if(a=="ty"){var p2=posterS(t);p2.ty=el.dataset.v;setTi(p2)}
+else if(a=="addtm"){var v=$("nt").value.trim(),p3=posterS(t);if(v){if(TM().indexOf(v)<0)TM().push(v);p3.tm=v;setTi(p3)}}
+else if(a=="rmtm"){var p4=posterS(t),k=TM().indexOf(p4.tm);if(k>=0){TM().splice(k,1);p4.tm='';setTi(p4)}}
+else if(a=="dl"){dlPoster();return}
+else if(a=="login"){var em=$("em").value.trim(),pw=$("pw").value;LERR="";AUTH.signInWithEmailAndPassword(em,pw).catch(function(){LERR="Email বা password ভুল";render()});return}
+else if(a=="logout"){AUTH.signOut();return}
+else if(a=="ai"){readAI();return}
+save();render()};
+$("app").oninput=function(e){var el=e.target,t=T();if(el.dataset.p&&t){posterS(t)[el.dataset.p]=el.value;save();drawPoster(t);return}if(el.dataset.k&&t){t.matches[MI][el.dataset.k][el.dataset.t]=el.value;save()}};
+$("app").onchange=function(e){var el=e.target,t=T();if(!el.dataset.f||!t)return;var f=el.files[0];if(!f)return;var r=new FileReader();
+r.onload=function(){SH[t.id+"_"+MI+"_"+el.dataset.f]=r.result;render()};r.readAsDataURL(f)};
+boot();
+</script>
+</body>
+</html>
